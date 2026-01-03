@@ -1,27 +1,32 @@
-# Graph-Based Movie Recommender Engine (C++)
+#  Graph-Based Movie Recommender Engine (C++)
 
-A high-performance, custom-built search and recommendation engine that suggests movies based on genre connectivity and actor relationships. Built entirely in C++ **without using the Standard Template Library (STL)** for core data structures to demonstrate manual memory management and algorithmic understanding.
+> A high-performance, custom-built search and recommendation engine that suggests movies based on genre connectivity and actor relationships.
 
-##  Key Features
 
-* **Data Structures Built from Scratch:**
-    * **AVL Tree:** For O(log n) balanced searching of movie titles.
-    * **Hash Table:** Custom chaining implementation for O(1) Actor & Genre lookups.
-    * **Graph (Adjacency List):** Models relationships between movies for recommendation logic.
-    * **Custom Queue:** Implemented for Breadth-First Search (BFS) traversal.
-* **Memory Management:** Full manual control over heap memory with custom destructors to ensure zero memory leaks.
-* **Graph Algorithms:** Uses BFS to find the "shortest path" between two movies and to generate recommendations based on shared attributes.
-* **Fuzzy Search Handling:** Includes robust string parsing to handle special characters and CSV edge cases.
+## 🚀 Project Overview
+This project is an advanced demonstration of **Data Structures and Algorithms (DSA)**. Unlike standard applications that rely on pre-built libraries (STL), this engine implements core data structures **from scratch** to demonstrate manual memory management and deep algorithmic understanding.
 
-## Tech Stack
+It parses a dataset of movies, builds a relationship graph, and uses graph traversal algorithms to provide intelligent recommendations.
 
+##   Key Engineering Features
+*  **Zero STL Dependency:**
+    * Vectors, Queues, and Lists are manually implemented using pointers and dynamic memory allocation.
+* **AVL Tree (Self-Balancing):**
+    * Implemented for **O(log n)** balanced searching of movie titles, ensuring consistent lookup speeds.
+* **Graph Network (Adjacency List):**
+    * Models relationships between movies. Uses **Breadth-First Search (BFS)** to find the "shortest path" of similarity between films.
+* **Hash Table (Chaining):**
+    * Custom chaining implementation for **O(1)** average-time lookups of Actor and Genre attributes.
+* **Memory Management:**
+    * Full manual control over heap memory with custom destructors to ensure **zero memory leaks**.
+
+## ⚙️ Tech Stack
 * **Language:** C++ (C++11/14 Standard)
 * **Paradigm:** Object-Oriented Programming (OOP)
 * **Optimization:** Pointer-based manipulation to minimize data copying.
 * **Interface:** ANSI Color-coded CLI for a better user experience.
 
-
-## Performance Analysis
+## 📊 Performance Analysis
 
 | Operation | Data Structure | Time Complexity |
 | :--- | :--- | :--- |
@@ -29,6 +34,8 @@ A high-performance, custom-built search and recommendation engine that suggests 
 | **Search Actor** | Hash Table | **O(1) Avg** |
 | **Recommendations** | Graph (BFS) | **O(V + E)** |
 | **Insert Movie** | AVL + Hash | **O(log N)** |
+
+
 
 ## Author
 
