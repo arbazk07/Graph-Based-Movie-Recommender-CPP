@@ -3,6 +3,21 @@
 #include <algorithm> // For max
 
 // --- MOVIE HELPERS ---
+Movie::~Movie() {
+    StringNode* curr = actors;
+    while (curr) {
+        StringNode* next = curr->next;
+        delete curr;
+        curr = next;
+    }
+    curr = genres;
+    while (curr) {
+        StringNode* next = curr->next;
+        delete curr;
+        curr = next;
+    }
+}
+
 void Movie::addActor(string name) {
     StringNode* newNode = new StringNode(name);
     newNode->next = actors;

@@ -1,7 +1,8 @@
 #pragma once
+#include <cctype>
+#include <chrono>
 #include <iostream>
 #include <string>
-#include <chrono>
 
 using namespace std;
 
@@ -16,51 +17,77 @@ using namespace std;
 #define BOLD    "\033[1m"
 
 namespace Utils {
-    // Clean string (keep alphanumeric + spaces)
-    inline string cleanString(string text) {
-        string output = "";
+    // Clean string (keep alphanumeric + spaces, trimmed)
+    inline string cleanString(const string& text) {
+        string output;
+        output.reserve(text.size());
         for (char c : text) {
-            // FIX: Cast to (unsigned char) to prevent crash on special symbols
-            if (isalnum(static_cast<unsigned char>(c)) || c == ' ' || c == ':' || c == '-') {
+            // Cast to unsigned char to prevent UB on negative char values
+            if (std::isalnum(static_cast<unsigned char>(c)) || c == ' ' || c == ':' || c == '-') {
                 output.push_back(c);
             }
         }
-        return output;
-    }
-
-    // Manual String to Int
-    inline int stringToInt(string text) {
-        int result = 0;
-        for (char c : text) {
-            if (c >= '0' && c <= '9') {
-                result = result * 10 + (c - '0');
-            }
+        size_t start = 0;
+        while (start < output.size() && std::isspace(static_cast<unsigned char>(output[start]))) {
+            ++start;
         }
-        return result;
+        size_t end = output.size();
+        while (end > start && std::isspace(static_cast<unsigned char>(output[end - 1]))) {
+            --end;
+        }
+        return output.substr(start, end - start);
     }
 
-    // Manual String to Double
-    inline double stringToDouble(string text) {
-        double result = 0.0;
-        int i = 0;
-        while (i < text.length() && text[i] != '.') {
+    // Manual String to Int (supports optional leading sign)
+    inline int stringToInt(const string& text) {
+        size_t i = 0;
+        while (i < text.size() && std::isspace(static_cast<unsigned char>(text[i]))) {
+            ++i;
+        }
+        int sign = 1;
+        if (i < text.size() && (text[i] == '-' || text[i] == '+')) {
+            if (text[i] == '-') sign = -1;
+            ++i;
+        }
+        int result = 0;
+        for (; i < text.size(); ++i) {
             if (text[i] >= '0' && text[i] <= '9') {
                 result = result * 10 + (text[i] - '0');
             }
-            i++;
         }
-        if (i < text.length() && text[i] == '.') {
-            i++;
+        return result * sign;
+    }
+
+    // Manual String to Double (supports optional leading sign)
+    inline double stringToDouble(const string& text) {
+        size_t i = 0;
+        while (i < text.size() && std::isspace(static_cast<unsigned char>(text[i]))) {
+            ++i;
+        }
+        double sign = 1.0;
+        if (i < text.size() && (text[i] == '-' || text[i] == '+')) {
+            if (text[i] == '-') sign = -1.0;
+            ++i;
+        }
+        double result = 0.0;
+        while (i < text.size() && text[i] != '.') {
+            if (text[i] >= '0' && text[i] <= '9') {
+                result = result * 10.0 + (text[i] - '0');
+            }
+            ++i;
+        }
+        if (i < text.size() && text[i] == '.') {
+            ++i;
             double factor = 0.1;
-            while (i < text.length()) {
+            while (i < text.size()) {
                 if (text[i] >= '0' && text[i] <= '9') {
-                    result = result + (text[i] - '0') * factor;
+                    result += (text[i] - '0') * factor;
                     factor *= 0.1;
                 }
-                i++;
+                ++i;
             }
         }
-        return result;
+        return result * sign;
     }
 
     // Timer Class for Benchmarking

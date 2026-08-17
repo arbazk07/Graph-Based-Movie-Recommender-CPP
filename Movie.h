@@ -25,6 +25,10 @@ struct Movie {
         : id(i), title(t), year(y), rating(r), actors(nullptr), genres(nullptr) {
     }
 
+    ~Movie();
+    Movie(const Movie&) = delete;
+    Movie& operator=(const Movie&) = delete;
+
     // Helper functions implemented in DataStructures.cpp
     void addActor(string name);
     void addGenre(string genre);
