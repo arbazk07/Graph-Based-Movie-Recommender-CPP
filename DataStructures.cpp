@@ -185,13 +185,16 @@ MovieHash::~MovieHash() {
     }
 }
 
-int MovieHash::hashFunction(string key) {
+int MovieHash::hashFunction(const string& key) const {
     unsigned long hash = 5381;
-    for (char c : key) hash = ((hash << 5) + hash) + c;
-    return hash % TABLE_SIZE;
+    for (char c : key) {
+        hash = ((hash << 5) + hash) + static_cast<unsigned char>(c);
+    }
+    return static_cast<int>(hash % TABLE_SIZE);
 }
 
 void MovieHash::insert(string key, Movie* movie) {
+    if (!movie) return;
     int index = hashFunction(key);
     HashNode* entry = table[index];
     while (entry) {
@@ -209,28 +212,42 @@ void MovieHash::insert(string key, Movie* movie) {
     table[index] = newNode;
 }
 
-void MovieHash::search(string key) {
+vector<Movie*> MovieHash::searchMovies(const string& key) const {
+    vector<Movie*> results;
     int index = hashFunction(key);
     HashNode* entry = table[index];
     while (entry) {
         if (entry->key == key) {
             HashNode::MovieLink* current = entry->movieList;
-            cout << GREEN << "Found Movies for '" << key << "':" << RESET << endl;
             while (current) {
-                cout << "- " << current->movie->title << endl;
+                results.push_back(current->movie);
                 current = current->next;
             }
-            return;
+            break;
         }
         entry = entry->next;
+    }
+    return results;
+}
+
+void MovieHash::search(string key) {
+    vector<Movie*> matches = searchMovies(key);
+    if (!matches.empty()) {
+        cout << GREEN << "Found Movies for '" << key << "':" << RESET << endl;
+        for (Movie* m : matches) {
+            cout << "- " << m->title << endl;
+        }
+        return;
     }
     cout << RED << "Not Found: " << key << RESET << endl;
 }
 
 // --- GRAPH IMPLEMENTATION ---
-MovieGraph::MovieGraph(int n) : numMovies(n) {
-    adjList = new AdjListNode * [n];
-    for (int i = 0; i < n; i++) adjList[i] = nullptr;
+MovieGraph::MovieGraph(int n) : adjList(nullptr), numMovies(n > 0 ? n : 0) {
+    if (numMovies > 0) {
+        adjList = new AdjListNode*[numMovies];
+        for (int i = 0; i < numMovies; i++) adjList[i] = nullptr;
+    }
 }
 
 MovieGraph::~MovieGraph() {
@@ -246,6 +263,9 @@ MovieGraph::~MovieGraph() {
 }
 
 void MovieGraph::addEdge(int src, int dest) {
+    if (src < 0 || src >= numMovies || dest < 0 || dest >= numMovies || src == dest) {
+        return;
+    }
     AdjListNode* newNode = new AdjListNode(dest);
     newNode->next = adjList[src];
     adjList[src] = newNode;
@@ -255,7 +275,12 @@ void MovieGraph::addEdge(int src, int dest) {
     adjList[dest] = newNode;
 }
 
-void MovieGraph::getRecommendations(int startId, Movie** movieDB) {
+vector<int> MovieGraph::recommendIds(int startId, int maxResults) const {
+    vector<int> recommendations;
+    if (startId < 0 || startId >= numMovies || maxResults <= 0) {
+        return recommendations;
+    }
+
     bool* visited = new bool[numMovies];
     for (int i = 0; i < numMovies; i++) visited[i] = false;
 
@@ -263,14 +288,13 @@ void MovieGraph::getRecommendations(int startId, Movie** movieDB) {
     visited[startId] = true;
     q.push(startId);
 
-    int count = 0;
-    cout << CYAN << "Similar Recommendations:" << RESET << endl;
-
-    while (!q.isEmpty() && count < 10) {
+    while (!q.isEmpty() && static_cast<int>(recommendations.size()) < maxResults) {
         int curr = q.pop();
         if (curr != startId) {
-            cout << count + 1 << ". " << movieDB[curr]->title << endl;
-            count++;
+            recommendations.push_back(curr);
+            if (static_cast<int>(recommendations.size()) >= maxResults) {
+                break;
+            }
         }
         AdjListNode* temp = adjList[curr];
         while (temp) {
@@ -282,9 +306,33 @@ void MovieGraph::getRecommendations(int startId, Movie** movieDB) {
         }
     }
     delete[] visited;
+    return recommendations;
 }
 
-void MovieGraph::getShortestPath(int startId, int endId, Movie** movieDB) {
+void MovieGraph::getRecommendations(int startId, Movie** movieDB) {
+    vector<int> recs = recommendIds(startId, 10);
+    cout << CYAN << "Similar Recommendations:" << RESET << endl;
+    if (recs.empty()) {
+        cout << RED << "No recommendations available." << RESET << endl;
+        return;
+    }
+    for (size_t i = 0; i < recs.size(); ++i) {
+        if (movieDB && movieDB[recs[i]]) {
+            cout << (i + 1) << ". " << movieDB[recs[i]]->title << endl;
+        }
+    }
+}
+
+vector<int> MovieGraph::shortestPathIds(int startId, int endId) const {
+    vector<int> path;
+    if (startId < 0 || startId >= numMovies || endId < 0 || endId >= numMovies) {
+        return path;
+    }
+    if (startId == endId) {
+        path.push_back(startId);
+        return path;
+    }
+
     int* parent = new int[numMovies];
     bool* visited = new bool[numMovies];
     for (int i = 0; i < numMovies; i++) { visited[i] = false; parent[i] = -1; }
@@ -309,24 +357,31 @@ void MovieGraph::getShortestPath(int startId, int endId, Movie** movieDB) {
     }
 
     if (found) {
-        cout << GREEN << "Shortest Path:" << RESET << endl;
-        // Backtrack (using a simple array to store path)
-        int path[100]; // Assuming path < 100
-        int idx = 0;
         int curr = endId;
         while (curr != -1) {
-            path[idx++] = curr;
+            path.push_back(curr);
             curr = parent[curr];
         }
-        for (int i = idx - 1; i >= 0; i--) {
-            cout << movieDB[path[i]]->title;
-            if (i > 0) cout << " -> ";
+        std::reverse(path.begin(), path.end());
+    }
+    delete[] parent;
+    delete[] visited;
+    return path;
+}
+
+void MovieGraph::getShortestPath(int startId, int endId, Movie** movieDB) {
+    vector<int> path = shortestPathIds(startId, endId);
+    if (!path.empty()) {
+        cout << GREEN << "Shortest Path:" << RESET << endl;
+        for (size_t i = 0; i < path.size(); ++i) {
+            if (movieDB && movieDB[path[i]]) {
+                cout << movieDB[path[i]]->title;
+            }
+            if (i + 1 < path.size()) cout << " -> ";
         }
         cout << endl;
     }
     else {
         cout << RED << "No Connection Found." << RESET << endl;
     }
-    delete[] parent;
-    delete[] visited;
 }

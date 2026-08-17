@@ -2,6 +2,7 @@
 #include "Movie.h" // <--- CRITICAL LINK
 #include <string>
 #include <iostream>
+#include <vector>
 
 using namespace std;
 
@@ -83,12 +84,13 @@ struct HashNode {
 class MovieHash {
 private:
     HashNode* table[TABLE_SIZE];
-    int hashFunction(string key);
+    int hashFunction(const string& key) const;
 
 public:
     MovieHash();
     ~MovieHash();
     void insert(string key, Movie* movie);
+    vector<Movie*> searchMovies(const string& key) const;
     void search(string key);
 };
 
@@ -99,9 +101,11 @@ private:
     int numMovies;
 
 public:
-    MovieGraph(int n);
+    explicit MovieGraph(int n);
     ~MovieGraph();
     void addEdge(int src, int dest);
+    vector<int> recommendIds(int startId, int maxResults = 10) const;
+    vector<int> shortestPathIds(int startId, int endId) const;
     void getRecommendations(int startId, Movie** movieDB);
     void getShortestPath(int startId, int endId, Movie** movieDB);
 };
