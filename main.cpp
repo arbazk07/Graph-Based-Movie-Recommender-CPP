@@ -21,8 +21,16 @@ public:
         for (int i = 0; i < MAX_MOVIES; i++) movieDB[i] = nullptr;
     }
 
+    ~SystemManager() {
+        delete graph;
+        for (int i = 0; i < movieCount; i++) {
+            delete movieDB[i];
+            movieDB[i] = nullptr;
+        }
+    }
+
     // Helper to parse CSV fields manually
-    string parseCSVField(string& line, int& pos) {
+    string parseCSVField(const string& line, size_t& pos) {
         string result = "";
         bool inQuotes = false;
         if (pos < line.length() && line[pos] == '"') { inQuotes = true; pos++; }
@@ -40,7 +48,7 @@ public:
         return result;
     }
 
-    void loadData(string filename) {
+    void loadData(const string& filename) {
         cout << YELLOW << "[*] Loading Database from " << filename << "..." << RESET << endl;
         ifstream file(filename);
         if (!file.is_open()) { cout << RED << "Error: File not found!" << RESET << endl; return; }
@@ -49,7 +57,7 @@ public:
         getline(file, line); // Skip Header
 
         while (getline(file, line) && movieCount < MAX_MOVIES) {
-            int pos = 0;
+            size_t pos = 0;
             string temp, title, yearStr, ratingStr, genreStr, actor1, actor2, actor3;
 
             // NOTE: This assumes standard IMDB format. Adjust indices if your CSV differs.
@@ -144,7 +152,12 @@ public:
         while (true) {
             cout << "\n" << BOLD << MAGENTA << "--- MOVIE NEXUS ---" << RESET << endl;
             cout << "1. Search Title\n2. Search Actor\n3. Recommend\n4. Shortest Path\n5. Exit\n>> ";
-            if (!(cin >> choice)) { cin.clear(); cin.ignore(1000, '\n'); continue; }
+            if (!(cin >> choice)) {
+                if (cin.eof()) break;
+                cin.clear();
+                cin.ignore(1000, '\n');
+                continue;
+            }
             cin.ignore();
 
             if (choice == 1) {
@@ -159,12 +172,14 @@ public:
                 actorIndex.search(cleanString(input));
             }
             else if (choice == 3) {
+                if (!graph) { cout << RED << "Graph not loaded." << RESET << endl; continue; }
                 cout << "Enter Title: "; getline(cin, input);
                 Movie* m = avl.search(cleanString(input));
                 if (m) graph->getRecommendations(m->id, movieDB);
                 else cout << RED << "Movie not found." << RESET << endl;
             }
             else if (choice == 4) {
+                if (!graph) { cout << RED << "Graph not loaded." << RESET << endl; continue; }
                 cout << "Start Movie: "; getline(cin, input);
                 cout << "End Movie: "; getline(cin, input2);
                 Movie* m1 = avl.search(cleanString(input));
