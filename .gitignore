@@ -1,12 +1,10 @@
-# Visual Studio Cache & Build files
+movie_recommender
+movie_recommender_san
+test_engine
+test_engine_san
+*.exe
+*.o
+*.out
+build/
 .vs/
-x64/
-Debug/
-Release/
-*.sln
-*.vcxproj
-*.vcxproj.filters
-*.user
-*.db
-*.ipch
-*.opendb
+*.vcxproj.user
