@@ -37,7 +37,27 @@ It parses a dataset of movies, builds a relationship graph, and uses graph trave
 
 
 
+## 🛠️ Build & Test
+
+```bash
+# Build the interactive CLI
+make
+
+# Build and run the unit test suite
+make test
+
+# Run with AddressSanitizer + UndefinedBehaviorSanitizer
+make sanitize
+```
+
+## 🔧 Recent Engineering Improvements
+- Added `~Movie()` and `~SystemManager()` destructors to eliminate heap leaks across actor/genre linked lists, movie records, and graph adjacency lists.
+- Added strict vertex bounds checks across `MovieGraph` (`addEdge`, `recommendIds`, `shortestPathIds`) and replaced the fixed `path[100]` stack buffer with dynamic backtracking.
+- Fixed signed-char hashing in `MovieHash::hashFunction` and added signed integer/double parsing and whitespace trimming in `Utils`.
+- Added automated C++17 unit tests (`tests/test_engine.cpp`), a `Makefile`, and GitHub Actions ASan/UBSan CI.
+
 ## Author
 
 **Arbaz**
 * *BS Artificial Intelligence @ FAST NUCES*
+
